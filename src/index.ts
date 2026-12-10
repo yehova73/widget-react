@@ -43,8 +43,8 @@ export type SnappaApi = {
 };
 
 export type SnappaWidgetProps = {
-  apiKey: string;
-  apiBaseUrl?: string;
+  projectKey: string;
+  // apiBaseUrl?: string;
   environment?: string;
   userData?: SnappaUserData;
   customMetadata?: SnappaCustomMetadata;
@@ -92,7 +92,7 @@ const INITIAL_STATE: SnappaWidgetState = {
 
 let state = INITIAL_STATE;
 let scriptPromise: Promise<SnappaApi> | null = null;
-let scriptConfig: { apiKey: string; apiBaseUrl?: string } | null = null;
+let scriptConfig: { projectKey: string; apiBaseUrl?: string } | null = null;
 const listeners = new Set<() => void>();
 
 const getSnappaApi = () =>
@@ -129,7 +129,8 @@ const handleCustomMetadataChange = (event: Event) => {
   publish({ customMetadata: customMetadata ? { ...customMetadata } : {} });
 };
 
-const handleReady = () => publish({ loaded: true, loading: false, error: null });
+const handleReady = () =>
+  publish({ loaded: true, loading: false, error: null });
 
 const handleError = (event: Event) => {
   const detail = (event as CustomEvent<Error | string>).detail;
@@ -209,19 +210,19 @@ function requireSnappaApi(): SnappaApi {
 }
 
 function loadCdnScript(options: SnappaWidgetProps): Promise<SnappaApi> {
-  const apiKey = options.apiKey.trim();
-  if (!apiKey) {
-    return Promise.reject(new TypeError("Snappa apiKey must not be empty"));
+  const projectKey = options.projectKey.trim();
+  if (!projectKey) {
+    return Promise.reject(new TypeError("Snappa projectKey must not be empty"));
   }
 
   const requestedConfig = {
-    apiKey,
-    apiBaseUrl: options.apiBaseUrl?.replace(/\/+$/, ""),
+    projectKey,
+    // apiBaseUrl: options.apiBaseUrl?.replace(/\/+$/, ""),
   };
   if (
     scriptConfig &&
-    (scriptConfig.apiKey !== requestedConfig.apiKey ||
-      scriptConfig.apiBaseUrl !== requestedConfig.apiBaseUrl)
+    scriptConfig.projectKey !== requestedConfig.projectKey
+    // || scriptConfig.apiBaseUrl !== requestedConfig.apiBaseUrl
   ) {
     return Promise.reject(
       new Error(
@@ -239,8 +240,8 @@ function loadCdnScript(options: SnappaWidgetProps): Promise<SnappaApi> {
     const script = document.createElement("script");
     script.type = "module";
     script.src = SNAPPA_CDN_URL;
-    script.dataset.key = apiKey;
-    script.dataset.apiBaseUrl = options.apiBaseUrl || "";
+    script.dataset.key = projectKey;
+    // script.dataset.apiBaseUrl = options.apiBaseUrl || "";
     script.dataset.environment = options.environment || "default";
     script.dataset.defaultVisible = String(options.defaultVisible ?? true);
 
@@ -266,7 +267,9 @@ function loadCdnScript(options: SnappaWidgetProps): Promise<SnappaApi> {
       resolve(loadedApi);
     };
     script.onerror = () =>
-      reject(new Error(`Unable to load the Snappa CDN script: ${SNAPPA_CDN_URL}`));
+      reject(
+        new Error(`Unable to load the Snappa CDN script: ${SNAPPA_CDN_URL}`),
+      );
 
     document.head.appendChild(script);
   }).catch((error: unknown) => {

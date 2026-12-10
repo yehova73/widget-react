@@ -16,6 +16,7 @@ export default defineConfig(() => ({
     rollupOptions: {
       external: ["react", "react-dom"],
       output: {
+        banner: '"use client";',
         entryFileNames: "index.js",
         chunkFileNames: "chunks/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash][extname]",

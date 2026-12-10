@@ -1,11 +1,11 @@
-# @snappa/widget-react
+# @snappa/feedback-widget-react
 
 React component and hook for the Snappa feedback widget. The adapter loads the same versioned CDN module used by the script installation; it does not bundle a second widget runtime.
 
 ## Installation
 
 ```bash
-npm install @snappa/widget-react react react-dom
+npm install @snappa/feedback-widget-react
 ```
 
 React and React DOM are peer dependencies. The adapter loads:
@@ -18,15 +18,18 @@ Render one `<SnappaWidget />` for a project on a page. Do not also add the CDN s
 
 ## Add the widget
 
+Get a project key from [snappa.dev](https://snappa.dev) and allow your website's
+origin for that key.
+
 ```tsx
-import { SnappaWidget } from "@snappa/widget-react";
+import { SnappaWidget } from "@snappa/feedback-widget-react";
 
 export function App() {
   return (
     <>
       <main>Your application</main>
       <SnappaWidget
-        apiKey="YOUR_PROJECT_KEY"
+        projectKey="YOUR_PROJECT_KEY"
         environment="production"
         userData={{
           id: "user-123",
@@ -45,72 +48,48 @@ Its props are initialization-only. Use `useSnappa()` to update the user, environ
 
 ### Props
 
-| Prop | Required | Description |
-| --- | --- | --- |
-| `apiKey` | Yes | Browser-facing project key. Restrict it to the website origins where the widget should run. |
-| `apiBaseUrl` | No | API base URL override. Defaults to `https://snappa.dev`. |
-| `environment` | No | Environment label. Defaults to `default`. |
-| `userData` | No | Initial reporter fields: `id`, `email`, `name`, and `image`. |
-| `customMetadata` | No | Initial custom string metadata. |
-| `defaultVisible` | No | Whether the trigger is initially visible. Defaults to `true`. |
+| Prop             | Required | Description                                                                                 |
+| ---------------- | -------- | ------------------------------------------------------------------------------------------- |
+| `projectKey`     | Yes      | Browser-facing project key. Restrict it to the website origins where the widget should run. |
+| `apiBaseUrl`     | No       | API base URL override. Defaults to `https://snappa.dev`.                                    |
+| `environment`    | No       | Environment label. Defaults to `default`.                                                   |
+| `userData`       | No       | Initial reporter fields: `id`, `email`, `name`, and `image`.                                |
+| `customMetadata` | No       | Initial custom string metadata.                                                             |
+| `defaultVisible` | No       | Whether the trigger is initially visible. Defaults to `true`.                               |
 
 The CDN script and its API are global and support one project/API base URL per page.
 
 ## Control the widget with the hook
 
-```tsx
-import { useSnappa } from "@snappa/widget-react";
+Call `useSnappa()` in a React component to read widget state and control the
+widget after it has loaded.
 
-export function FeedbackControls() {
-  const {
-    loaded,
-    visible,
-    showWidget,
-    hideWidget,
-    open,
-    close,
-    setUser,
-    clearUser,
-  } = useSnappa();
+### State
 
-  return (
-    <div>
-      <button type="button" disabled={!loaded} onClick={showWidget}>
-        Show feedback button
-      </button>
-      <button type="button" disabled={!loaded} onClick={hideWidget}>
-        Hide feedback button
-      </button>
-      <button type="button" disabled={!loaded} onClick={() => open("screenshot")}>
-        Report a problem
-      </button>
-      <button type="button" disabled={!loaded} onClick={close}>
-        Close report
-      </button>
-      <button
-        type="button"
-        disabled={!loaded}
-        onClick={() => setUser({ id: "user-123", email: "user@example.com" })}
-      >
-        Set reporter
-      </button>
-      <button type="button" disabled={!loaded} onClick={clearUser}>
-        Clear reporter
-      </button>
-      <p>Widget visible: {visible ? "yes" : "no"}</p>
-    </div>
-  );
-}
-```
+| Property | Type | Description |
+| --- | --- | --- |
+| `loaded` | `boolean` | Whether the widget runtime is ready for API calls. |
+| `loading` | `boolean` | Whether the widget runtime is still loading or initializing. |
+| `error` | `Error \| null` | CDN load or widget initialization error, if one occurred. |
+| `visible` | `boolean` | Whether the widget trigger is visible. |
+| `user` | `SnappaUserData` | Current reporter data. |
+| `environment` | `string` | Current environment label; defaults to `"default"`. |
+| `customMetadata` | `SnappaCustomMetadata` | Current custom string metadata. |
 
-`useSnappa()` returns `loaded`, `loading`, `error`, `visible`, `user`, `environment`, and `customMetadata`, along with these methods:
+### Methods
 
-- `showWidget()` / `hideWidget()` — show or hide the trigger without opening or closing the dialog.
-- `open(mode?)` — open the report flow. Supported modes: `"simple"`, `"screenshot"`, `"video"`, `"speak"`, and `"select-element"`.
-- `close()` — close the report dialog without hiding the trigger.
-- `setUser(user)` / `clearUser()`
-- `setEnvironment(environment)` / `clearEnvironment()`
-- `setCustomMetadata(metadata)` / `clearCustomMetadata()`
+| Method | Parameters | Description |
+| --- | --- | --- |
+| `showWidget()` | None | Shows the trigger without opening the report dialog. |
+| `hideWidget()` | None | Hides the trigger without closing the report dialog. |
+| `open(mode?)` | `mode?: SnappaShowMode` | Opens the report flow. Modes: `"simple"`, `"screenshot"`, `"video"`, `"speak"`, or `"select-element"`. Defaults to `"simple"`. |
+| `close()` | None | Closes the report dialog without hiding the trigger. |
+| `setUser(userData)` | `userData: SnappaUserData` | Sets reporter data (`id`, `email`, `name`, and/or `image`). |
+| `clearUser()` | None | Clears reporter data. |
+| `setEnvironment(environment)` | `environment: string` | Sets the current environment label. |
+| `clearEnvironment()` | None | Clears the environment; the returned state resets to `"default"`. |
+| `setCustomMetadata(metadata)` | `metadata: SnappaCustomMetadata` | Sets custom string metadata. |
+| `clearCustomMetadata()` | None | Clears custom metadata. |
 
 API methods throw if called before the CDN API is available. Disable host controls until `loaded` is true. `error` reports CDN script-load failures and widget initialization failures; `loading` remains true until the widget is ready.
 
@@ -122,7 +101,7 @@ The hook subscribes to Snappa's browser events and updates its returned state wh
 import {
   SNAPPA_USER_CHANGE_EVENT,
   SNAPPA_VISIBILITY_CHANGE_EVENT,
-} from "@snappa/widget-react";
+} from "@snappa/feedback-widget-react";
 
 window.addEventListener(SNAPPA_USER_CHANGE_EVENT, (event) => {
   console.log((event as CustomEvent).detail);
@@ -144,28 +123,43 @@ User, visibility, environment, and metadata change events include the updated va
 
 ## Next.js
 
-Render the component and use the hook from Client Components:
+The package entry is marked as a Client Component, so you can render
+`<SnappaWidget />` directly from a Server Component, including `app/layout.tsx`.
+You do not need to mark the importing Server Component with `"use client"`.
+
+```tsx
+import { SnappaWidget } from "@snappa/feedback-widget-react";
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <SnappaWidget
+          projectKey={process.env.NEXT_PUBLIC_SNAPPA_PROJECT_KEY!}
+          environment="production"
+        />
+      </body>
+    </html>
+  );
+}
+```
+
+Components that call `useSnappa()` must themselves be Client Components:
 
 ```tsx
 "use client";
 
-import { SnappaWidget } from "@snappa/widget-react";
+import { SnappaWidget } from "@snappa/feedback-widget-react";
 
 export function FeedbackWidget() {
   return (
     <SnappaWidget
-      apiKey={process.env.NEXT_PUBLIC_SNAPPA_PROJECT_KEY!}
+      projectKey={process.env.NEXT_PUBLIC_SNAPPA_PROJECT_KEY!}
       environment="production"
     />
   );
 }
 ```
-
-## Build locally
-
-```bash
-npm install
-npm run build
-```
-
-The package build emits JavaScript and TypeScript declarations. React and React DOM remain external peer dependencies; the Snappa widget runtime is loaded from the CDN at runtime.
